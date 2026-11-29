@@ -5,12 +5,11 @@ declare(strict_types=1);
 /**
  * lightweight library for manage mikrotik with api
  *
- * @version 0.0.1
  * @author Mr Afaz
  * @package MikroLink
  * @copyright Copyright 2024 MikrotikMng library
  * @license https://opensource.org/licenses/MIT
- * @link https://github.com/imafaz/MikroLink
+ * @link https://github.com/AfazTech/MikroLink
  */
 
 
@@ -159,17 +158,29 @@ class MikroLink
      * 
      * @return bool
      */
-    public function connect(string $ip, string $username, string $password, int $port,bool  $ssl = false)
+    public function connect(string $ip, string $username, string $password, int $port,bool  $ssl = false, bool $verifyPeer = true)
     {
 
+        if (strpos($username, "\n") !== false || strpos($password, "\n") !== false) {
+            throw new \InvalidArgumentException('Credentials cannot contain newlines.');
+        }
+        if ($this->timeout < 1 || $this->attempts < 1 || $this->delay < 0 || $port < 1 || $port > 65535) {
+            throw new \InvalidArgumentException('Invalid connection settings.');
+        }
+        if (is_resource($this->socket)) {
+            $this->disconnect();
+        }
+        $this->ssl = $ssl;
+        $this->port = $port;
         for ($ATTEMPT = 1; $ATTEMPT <= $this->attempts; $ATTEMPT++) {
             $this->connected = false;
-            $PROTOCOL = ($ssl ? 'ssl://' : '');
-            $context = stream_context_create(array('ssl' => array('ciphers' => 'ADH:ALL', 'verify_peer' => false, 'verify_peer_name' => false)));
+            $PROTOCOL = ($ssl ? 'tls://' : 'tcp://');
+            $context = stream_context_create(array('ssl' => array('verify_peer' => $verifyPeer, 'verify_peer_name' => $verifyPeer)));
             $this->logger->debug('Connection attempt #' . $ATTEMPT . ' to ' . $PROTOCOL . $ip . ':' . $port . '...');
-            $this->socket = @stream_socket_client($PROTOCOL . $ip . ':' . $port, $this->error_no, $this->error_str, $this->timeout, STREAM_CLIENT_CONNECT, $context);
+            $this->socket = @stream_socket_client($PROTOCOL . (strpos($ip, ':') !== false && $ip[0] !== '[' ? '[' . $ip . ']' : $ip) . ':' . $port, $this->error_no, $this->error_str, $this->timeout, STREAM_CLIENT_CONNECT, $context);
             if ($this->socket) {
-                socket_set_timeout($this->socket, $this->timeout);
+                stream_set_timeout($this->socket, $this->timeout);
+                try {
                 $this->write('/login', false);
                 $this->write('=name=' . $username, false);
                 $this->write('=password=' . $password);
@@ -198,17 +209,23 @@ class MikroLink
                         }
                     }
                 }
+                } catch (RuntimeException $error) {
+                    $this->error_str = $error->getMessage();
+                }
                 if (is_resource($this->socket)) {
                     fclose($this->socket);
                 }
+                $this->socket = null;
             }
-            sleep($this->delay);
+            if ($ATTEMPT < $this->attempts) {
+                sleep($this->delay);
+            }
         }
 
         if ($this->connected) {
             $this->logger->debug('Connected...');
         } else {
-            $this->logger->error($this->error_str);
+            $this->logger->error($this->error_str ?: 'RouterOS API authentication failed.');
         }
         return $this->connected;
     }
@@ -343,16 +360,17 @@ class MikroLink
 
             $data = explode("\n", $command);
             foreach ($data as $com) {
-                $com = trim($com);
-                fwrite($this->socket, $this->encodeLength(strlen($com)) . $com);
-                $this->logger->debug('<<< [' . strlen($com) . '] ' . $com);
+                $this->writeBytes($this->encodeLength(strlen($com)) . $com);
+                $this->logger->debug('<<< [' . strlen($com) . '] bytes written.');
             }
 
             if (gettype($param2) == 'integer') {
-                fwrite($this->socket, $this->encodeLength(strlen('.tag=' . $param2)) . '.tag=' . $param2 . chr(0));
+                $this->writeBytes($this->encodeLength(strlen('.tag=' . $param2)) . '.tag=' . $param2 . chr(0));
                 $this->logger->debug('<<< [' . strlen('.tag=' . $param2) . '] .tag=' . $param2);
             } elseif (gettype($param2) == 'boolean') {
-                fwrite($this->socket, ($param2 ? chr(0) : ''));
+                if ($param2) {
+                    $this->writeBytes(chr(0));
+                }
             }
 
             return true;
@@ -362,6 +380,17 @@ class MikroLink
     }
 
 
+
+    private function writeBytes(string $data): void
+    {
+        while ($data !== '') {
+            $written = @fwrite($this->socket, $data);
+            if ($written === false || $written === 0) {
+                $this->failRead('Unable to write to the RouterOS API socket.');
+            }
+            $data = substr($data, $written);
+        }
+    }
 
     /**
      * encodeLength: encodes a length value into a specific binary format
@@ -403,8 +432,11 @@ class MikroLink
         if (is_resource($this->socket)) {
             fclose($this->socket);
         }
+        $this->socket = null;
         $this->connected = false;
-        $this->logger->debug('Disconnected...');
+        if ($this->logger) {
+            $this->logger->debug('Disconnected...');
+        }
     }
 
 
@@ -437,13 +469,21 @@ class MikroLink
 
                         $CURRENT = &$PARSED[$x];
                     }
-                } elseif ($x != '!done') {
+                } elseif ($x === '!done' || $x === '!empty') {
+                    unset($CURRENT);
+                    $CURRENT = null;
+                } else {
                     $MATCHES = array();
-                    if (preg_match_all('/[^=]+/i', $x, $MATCHES)) {
-                        if ($MATCHES[0][0] == 'ret') {
-                            $singlevalue = $MATCHES[0][1];
+                    if (isset($x[0]) && $x[0] === '=') {
+                        $parts = explode('=', substr($x, 1), 2);
+                        $key = $parts[0];
+                        $value = $parts[1] ?? '';
+                        if ($key === 'ret') {
+                            $singlevalue = $value;
                         }
-                        $CURRENT[$MATCHES[0][0]] = (isset($MATCHES[0][1]) ? $MATCHES[0][1] : '');
+                        if ($CURRENT !== null) {
+                            $CURRENT[$key] = $value;
+                        }
                     }
                 }
             }
@@ -479,7 +519,18 @@ class MikroLink
      */
     public function exec(string $command, array|null $params = null)
     {
+        if (!$this->connected || !is_resource($this->socket)) {
+            throw new RuntimeException('RouterOS API is not connected.');
+        }
+        if ($command === '' || strpos($command, "\n") !== false) {
+            throw new \InvalidArgumentException('Invalid API command.');
+        }
         if (is_array($params)) {
+            foreach ($params as $key => $value) {
+                if (!is_string($key) || $key === '' || strpos($key, "\n") !== false || (!is_scalar($value) && $value !== null) || strpos((string) $value, "\n") !== false) {
+                    throw new \InvalidArgumentException('Invalid API parameter.');
+                }
+            }
             $count = count($params);
             $this->write($command, !$params);
             $i = 0;

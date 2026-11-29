@@ -1,22 +1,21 @@
 {
     "name": "imafaz/mikrolink",
-    "description": "lightweight library for manage mikrotik router os with api",
+    "description": "Lightweight PHP client for the MikroTik RouterOS API",
     "type": "library",
-    "version": "1.0.1",
     "license": "MIT",
     "keywords": [
-        "MikroLink",
-        "imafaz",
         "mikrotik",
-        "mikrotik api",
-        "api mikrotik"
+        "routeros",
+        "api",
+        "networking",
+        "mikrolink"
     ],
     "autoload": {
         "psr-4": {
             "MikrotikApi\\": "src/"
         }
     },
-    "homepage": "https://github.com/imafaz/MikroLink",
+    "homepage": "https://github.com/AfazTech/MikroLink",
     "authors": [
         {
             "name": "Abolfazl Majidi (MrAfaz)",
@@ -25,7 +24,8 @@
         }
     ],
     "require": {
-        "php-64bit": ">=7.0",
+        "php": ">=8.0",
+        "php-64bit": ">=8.0",
         "imafaz/easylog": "^1"
     },
     "minimum-stability": "stable"
