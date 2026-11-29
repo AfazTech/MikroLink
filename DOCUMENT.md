@@ -2,12 +2,12 @@
 
 ## Installation
 
-Install with Composer using `composer require imafaz/mikrolink`. Load `vendor/autoload.php` and import `MikrotikApi\MikroLink`. PHP 8.0 or newer on a 64-bit platform is required. The library is synchronous and uses EasyLog for logging.
+Install with Composer using `composer require imafaz/mikrolink`. Load `vendor/autoload.php` and import `MikrotikApi\MikroLink`. PHP 8.0 or newer on a 64-bit platform is required. The library is synchronous and uses PSR-3 for optional logging.
 
 ## Configuration
 
 ```php
-$router = new MikroLink(5, 3, 1, 'mikrolink.log', false);
+$router = new MikroLink(5, 3, 1);
 ```
 
 | Parameter | Default | Description |
@@ -15,10 +15,23 @@ $router = new MikroLink(5, 3, 1, 'mikrolink.log', false);
 | timeout | 1 | Connection and stream timeout in seconds |
 | attempts | 3 | Maximum connection attempts |
 | delay | 0 | Delay between failed attempts in seconds |
-| logFile | mikrolink.log | Log file path |
-| printLog | false | Enable log output |
+| logger | null | Optional PSR-3 LoggerInterface; defaults to NullLogger |
 
 Timeout and attempts must be positive; delay cannot be negative.
+
+## Logging
+
+The client accepts any `Psr\Log\LoggerInterface` implementation. If none is supplied, it uses `Psr\Log\NullLogger`. It does not create files or print logs itself.
+
+```php
+$router = new MikroLink(timeout: 5, logger: $logger);
+```
+
+For example, configure Monolog or your framework's logger in your application and inject it. Monolog is not a required dependency of MikroLink. Log messages report connection events and byte counts, not command payloads or passwords. Failed connection attempts log a generic message; the public error fields can contain transport diagnostics and should be handled carefully.
+
+### Migrating from EasyLog
+
+The first three constructor parameters are unchanged. Replace the former fourth and fifth arguments (`logFile`, `printLog`) with a configured PSR-3 logger as the fourth argument, or use the named `logger` parameter. Without a logger, logging is disabled.
 
 ## Connecting
 
@@ -97,7 +110,7 @@ php -l src/MikroLink.php
 composer test
 ```
 
-The PHPUnit unit suite uses an in-memory transport and logger stub. It covers framing, response parsing, login, retries, TLS configuration, validation, and error paths without opening a network connection. It does not verify live RouterOS or TLS handshakes.
+The PHPUnit unit suite uses an in-memory transport and PSR-3 logger mocks. It covers framing, response parsing, login, retries, TLS configuration, validation, and error paths without opening a network connection. It does not verify live RouterOS or TLS handshakes.
 
 ## License
 

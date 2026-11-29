@@ -6,6 +6,8 @@ namespace MikroLinkTests;
 use InvalidArgumentException;
 use MikrotikApi\MikroLink;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use RuntimeException;
 
 final class MikroLinkTest extends TestCase
@@ -27,6 +29,24 @@ final class MikroLinkTest extends TestCase
         self::assertSame([1, 3, 0, false], [$api->timeout, $api->attempts, $api->delay, $api->connected]);
         $api = new MikroLink(7, 2, 4);
         self::assertSame([7, 2, 4], [$api->timeout, $api->attempts, $api->delay]);
+    }
+
+    public function testDefaultLoggerIsNullLogger(): void
+    {
+        $api = new MikroLink();
+        $property = new \ReflectionProperty(MikroLink::class, 'logger');
+        if (PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
+        self::assertInstanceOf(NullLogger::class, $property->getValue($api));
+    }
+
+    public function testInjectedLoggerReceivesSafeFailureMessage(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with('RouterOS API connection or authentication failed.');
+        $api = new MikroLink(attempts: 1, logger: $logger);
+        self::assertFalse($api->connect('router', 'user', 'secret', 8728));
     }
 
     public function testAllEncodingBoundaries(): void
@@ -75,13 +95,18 @@ final class MikroLinkTest extends TestCase
     public function testModernAuthenticationAndTlsDefaults(): void
     {
         FakeTransport::$connections = [FakeTransport::sentence('!done')];
-        $api = new MikroLink(4);
+        $messages = [];
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::atLeastOnce())->method('debug')->willReturnCallback(static function ($message, array $context = []) use (&$messages): void {
+            $messages[] = (string) $message;
+        });
+        $api = new MikroLink(4, logger: $logger);
         self::assertTrue($api->connect('router.example.com','user','secret',8729,true));
         self::assertSame('tls://router.example.com:8729', FakeTransport::$opened[0][0]);
         self::assertSame(4, FakeTransport::$opened[0][1]);
         self::assertSame(['verify_peer'=>true,'verify_peer_name'=>true], FakeTransport::$opened[0][2]['ssl']);
         self::assertSame(FakeTransport::sentence('/login','=name=user','=password=secret'), FakeTransport::$written);
-        self::assertStringNotContainsString('secret', implode(' ', \EasyLog\Logger::$messages));
+        self::assertStringNotContainsString('secret', implode(' ', $messages));
         self::assertTrue($api->connected);
     }
 

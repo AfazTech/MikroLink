@@ -1,16 +1,6 @@
 <?php
 declare(strict_types=1);
 
-namespace EasyLog {
-    final class Logger
-    {
-        public static array $messages = [];
-        public function __construct(...$args) {}
-        public function debug($message): void { self::$messages[] = $message; }
-        public function error($message): void { self::$messages[] = $message; }
-    }
-}
-
 namespace MikroLinkTests {
     final class FakeTransport
     {
@@ -33,7 +23,6 @@ namespace MikroLinkTests {
             self::$written = '';
             self::$readChunk = self::$writeChunk = 8192;
             self::$writeFailure = self::$timeout = false;
-            \EasyLog\Logger::$messages = [];
         }
 
         public static function stream(string $input)

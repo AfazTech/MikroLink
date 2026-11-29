@@ -26,7 +26,7 @@
     "require": {
         "php": ">=8.0",
         "php-64bit": ">=8.0",
-        "imafaz/easylog": "^1"
+        "psr/log": "^1.1 || ^2.0 || ^3.0"
     },
     "minimum-stability": "stable",
     "require-dev": {

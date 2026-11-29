@@ -14,7 +14,7 @@
 - API commands, attributes and query parameters
 - Automatic binary word framing and response parsing
 - Detection of incomplete replies and socket failures
-- Logging without command payloads or passwords
+- PSR-3 logging with optional logger injection and no logging by default
 
 ## Requirements
 
@@ -57,6 +57,18 @@ try {
     $router->disconnect();
 }
 ```
+
+## Logging
+
+MikroLink uses PSR-3 and defaults to `Psr\Log\NullLogger`. No log files are created automatically.
+
+Pass any PSR-3 logger (for example a Monolog or application logger):
+
+```php
+$router = new MikroLink(logger: $logger);
+```
+
+Existing calls using only timeout, attempts and delay are unchanged. The former `logFile` and `printLog` constructor arguments are removed; configure file or console logging in your injected logger instead.
 
 ## Documentation
 

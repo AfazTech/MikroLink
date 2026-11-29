@@ -16,11 +16,11 @@ declare(strict_types=1);
 
 namespace MikrotikApi;
 
-use EasyLog\Logger;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * @method void __construct(bool $debug = false, int $timeout = 1,  int $attempts = 3,int  $delay = 0)
  * @method bool connect(string $ip, string $username, string $password, int $port, $ssl = false)
  * @method array read(true)
  * @method bool write(string $command, $param2 = true)
@@ -125,23 +125,23 @@ class MikroLink
      *
      * @var object
      */
-    private $logger;
+    private LoggerInterface $logger;
     
 
 
     /**
      * __construct: init options
      * 
-     * @param  bool $debug
+     * @param  LoggerInterface|null $logger
      * @param  int $timeout
      * @param  int $attempts
      * @param  int $delay
      * 
      * @return void
      */
-    public function __construct( int $timeout = 1,  int $attempts = 3,int  $delay = 0,$logFile = 'mikrolink.log',$printLog = false)
+    public function __construct(int $timeout = 1, int $attempts = 3, int $delay = 0, ?LoggerInterface $logger = null)
     {
-        $this->logger = new Logger($logFile, $printLog);
+        $this->logger = $logger ?? new NullLogger();
         $this->timeout = $timeout;
         $this->attempts = $attempts;
         $this->delay = $delay;
@@ -223,7 +223,7 @@ class MikroLink
         if ($this->connected) {
             $this->logger->debug('Connected...');
         } else {
-            $this->logger->error($this->error_str ?: 'RouterOS API authentication failed.');
+            $this->logger->error('RouterOS API connection or authentication failed.');
         }
         return $this->connected;
     }
@@ -432,7 +432,7 @@ class MikroLink
         }
         $this->socket = null;
         $this->connected = false;
-        if ($this->logger) {
+        if (isset($this->logger)) {
             $this->logger->debug('Disconnected...');
         }
     }
