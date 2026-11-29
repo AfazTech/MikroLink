@@ -1,0 +1,31 @@
+name: Publish v1.1.0 tag
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1-1-0.yml'
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: 2343b8b3c2530f02d1c8a8e648c8028ec5092862
+          fetch-depth: 0
+      - name: Push version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=2343b8b3c2530f02d1c8a8e648c8028ec5092862
+          tag=v1.1.0
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            git fetch origin "refs/tags/$tag:refs/tags/$tag"
+            test "$(git rev-list -n 1 "$tag")" = "$target"
+          else
+            git tag "$tag" "$target"
+            git push origin "refs/tags/$tag"
+          fi
