@@ -1,154 +1,70 @@
-# Lightweight PHP Library for MikroTik API Management
+# MikroLink
 
-**MikroLink** is a lightweight PHP library designed for interacting with MikroTik routers using their API. This library simplifies the process of managing and automating tasks on MikroTik devices programmatically.
+[![PHP Version](https://img.shields.io/badge/php-%3E%3D8.0-blue.svg)](https://www.php.net/)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/github/v/tag/AfazTech/MikroLink?label=version&color=orange)](https://github.com/AfazTech/MikroLink/tags)
 
----
+**MikroLink** is a lightweight PHP client for managing MikroTik routers through the native RouterOS API.
 
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Usage](#usage)
-- [Available Methods](#available-methods)
-- [License](#license)
+## Features
 
----
+- TCP and TLS connections with configurable retries and timeouts
+- Modern and legacy RouterOS authentication
+- API commands, attributes and query parameters
+- Automatic binary word framing and response parsing
+- Detection of incomplete replies and socket failures
+- Logging without command payloads or passwords
 
 ## Requirements
 
-To utilize this library effectively, ensure your environment meets the following requirements:
-
-- PHP version 7.0 or higher
+- 64-bit PHP >= 8.0
+- Composer
+- OpenSSL support for TLS connections
+- An accessible RouterOS API service
 
 ## Installation
-
-For seamless installation, use [Composer](http://getcomposer.org/download/):
 
 ```bash
 composer require imafaz/mikrolink
 ```
 
+The Composer package name and namespace are retained for compatibility. Features described here reflect the main branch.
+
 ## Quick Start
 
-Once the library is installed, include it in your PHP script:
-
 ```php
-require_once 'vendor/autoload.php';
+<?php
+
+require __DIR__ . '/vendor/autoload.php';
 
 use MikrotikApi\MikroLink;
+
+$password = getenv('ROUTEROS_PASSWORD');
+if ($password === false || $password === '') {
+    throw new RuntimeException('Set ROUTEROS_PASSWORD.');
+}
+
+$router = new MikroLink(5);
+
+try {
+    if (!$router->connect('router.example.com', 'api-user', $password, 8729, true)) {
+        throw new RuntimeException('RouterOS connection failed.');
+    }
+
+    print_r($router->exec('/interface/print'));
+} finally {
+    $router->disconnect();
+}
 ```
 
-## Usage
+## Documentation
 
-Initialize the MikroLink object with debug mode, timeout, attempts, and delay settings:
+See [DOCUMENT.md](DOCUMENT.md) for configuration, API methods, queries, response formats, security and troubleshooting.
 
-```php
-$router = new MikroLink;
-```
+## Contributing
 
-Connect to a MikroTik router using its IP, username, password, port, and optional SSL mode:
-
-```php
-$router->connect('192.168.1.1', 'admin', 'password', 8728, false);
-```
-
-Execute commands on the connected router:
-
-```php
-$response = $router->exec('/interface/print');
-
-var_dump($response); //print array response
-```
-
-disconnect router connection :
-
-```php
-$router->disconnect();
-```
-
-
-## Available Methods
-
-### `__construct`
-
-#### Description:
-
-Initializes the MikroLink object with debugging and connection settings.
-
-#### Signature:
-
-```php
-$router = new MikroLink( int $timeout = 1,  int $attempts = 3,int  $delay = 0,$logFile = 'mikrolink.log',$printLog = false);
-```
-
-#### Attributes:
-
-| Attribute    | Description                   | Type   | Required | Default |
-| ------------ | ----------------------------- | ------ | -------- | ------- |
-| $timeout     | Connection timeout (seconds)  | int    | No       | 1       |
-| $attempts    | Connection attempts           | int    | No       | 3       |
-| $delay       | Delay between attempts (sec)  | int    | No       | 0       |
-| $logFile       | log file name   | string    | No       | mikrolink.log       |
-| $printLog       | print log  | bool    | No       | false       |
----
-
-### `connect`
-
-#### Description:
-
-Connects to a MikroTik router using the provided credentials and connection details.
-
-#### Signature:
-
-```php
-$router->connect(string $ip, string $username, string $password, int $port, $ssl = false);
-```
-
-#### Attributes:
-
-| Attribute   | Description                    | Type   | Required | Default |
-| ----------- | ------------------------------  | ------ | -------- | ------- |
-| $ip         | Router IP address              | string | Yes      | N/A     |
-| $username   | Router login username          | string | Yes      | N/A     |
-| $password   | Router login password          | string | Yes      | N/A     |
-| $port       | Router API port                | int    | Yes      | N/A     |
-| $ssl        | SSL mode toggle                | bool   | No       | false   |
-
----
-
-### `exec`
-
-#### Description:
-
-Executes a MikroTik API command with optional parameters.
-
-#### Signature:
-
-```php
-$router->exec(string $command, array $params = null);
-```
-
-#### Attributes:
-
-| Attribute   | Description                    | Type   | Required | Default |
-| ----------- | ------------------------------  | ------ | -------- | ------- |
-| $command    | API command to execute         | string | Yes      | N/A     |
-| $params     | Additional command parameters  | array  | No       | null    |
-
----
-
-### `disconnect`
-
-#### Description:
-
-Terminates the connection with the MikroTik router.
-
-#### Signature:
-
-```php
-$router->disconnect();
-```
-
+Open an issue or submit a focused pull request with relevant tests.
 
 ## License
 
-This library is licensed under the [MIT License](https://opensource.org/licenses/MIT)
+Licensed under the [MIT License](LICENSE).

@@ -1,0 +1,104 @@
+# MikroLink Documentation
+
+## Installation
+
+Install with Composer using `composer require imafaz/mikrolink`. Load `vendor/autoload.php` and import `MikrotikApi\MikroLink`. PHP 8.0 or newer on a 64-bit platform is required. The library is synchronous and uses EasyLog for logging.
+
+## Configuration
+
+```php
+$router = new MikroLink(5, 3, 1, 'mikrolink.log', false);
+```
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| timeout | 1 | Connection and stream timeout in seconds |
+| attempts | 3 | Maximum connection attempts |
+| delay | 0 | Delay between failed attempts in seconds |
+| logFile | mikrolink.log | Log file path |
+| printLog | false | Enable log output |
+
+Timeout and attempts must be positive; delay cannot be negative.
+
+## Connecting
+
+```php
+$connected = $router->connect($host, $username, $password, 8729, true);
+```
+
+The signature is `connect(string $ip, string $username, string $password, int $port, bool $ssl = false, bool $verifyPeer = true)`. It returns a boolean. Hostnames, IPv4 and IPv6 addresses are supported. Typical RouterOS ports are 8728 (TCP) and 8729 (TLS). The service must be enabled and reachable.
+
+TLS verifies the peer certificate and hostname by default. Use a trusted certificate matching the hostname and configure the PHP trust store if necessary. The sixth argument can disable verification for an isolated test environment; this is unsafe for production. Plain TCP does not encrypt credentials or data.
+
+The client attempts modern login and supports the legacy challenge response when the router returns a challenge.
+
+## Commands
+
+```php
+$resources = $router->exec('/system/resource/print');
+$interfaces = $router->exec('/interface/print', [
+    '.proplist' => '.id,name,running',
+]);
+$ethernet = $router->exec('/interface/print', [
+    '?type' => 'ether',
+]);
+```
+
+`exec(string $command, ?array $params = null)` writes a command and waits for the reply. Ordinary parameter keys become attribute words; keys prefixed with `?` become equality query words. The legacy `~` prefix is passed using the existing library convention and is not a general RouterOS regex interface. Use native API command paths rather than terminal shell syntax. Newline-containing command arguments are rejected.
+
+## Responses
+
+Record replies (`!re`) become arrays of associative arrays with string values. A successful reply without records usually returns an empty array. A standalone `=ret=...` may return a string. Router errors appear under `!trap` or `!fatal`; check these before treating a reply as successful.
+
+```php
+$result = $router->exec('/interface/print');
+if (is_array($result) && (isset($result['!trap']) || isset($result['!fatal']))) {
+    throw new RuntimeException('RouterOS reported an API error.');
+}
+```
+
+Socket failures, incomplete responses and commands sent without a connection throw RuntimeException. Invalid connection settings or command arguments may throw InvalidArgumentException. Reconnect before issuing further commands after a transport failure. Do not blindly retry commands that change router configuration: they may already have executed.
+
+## Low-level API
+
+| Method | Purpose |
+| --- | --- |
+| write(string $command, bool/int $param2 = true) | Write words; true ends a sentence, false leaves it open, integer adds a tag and ends the sentence |
+| read(bool $parse = true) | Read until a terminal reply; false returns raw words |
+| encodeLength($length) | Encode a RouterOS binary word length |
+| parseResponse($response) | Convert raw response words to the legacy result format |
+| disconnect() | Close the stream and reset connection state |
+
+Low-level writes support newline-separated words for compatibility. Use them only with trusted, correctly framed input. The client does not multiplex concurrent commands or expose a streaming subscription interface.
+
+## Security
+
+- Use a dedicated API account with only the permissions needed.
+- Restrict API access to trusted management hosts using RouterOS service and firewall settings.
+- Prefer verified TLS; do not expose plaintext API connections publicly.
+- Store credentials outside source control and protect log files.
+- Older versions logged command payloads including credentials. Review existing logs, restrict access and rotate potentially exposed passwords.
+
+## Troubleshooting
+
+- Connection refused: check service status, configured port and firewall rules.
+- TLS failure: check certificate trust, hostname and OpenSSL availability.
+- Login failure: check credentials and API permissions.
+- Timeout or EOF: check connectivity and increase the stream timeout if appropriate.
+- Router trap: inspect the returned error message and verify the command path and arguments.
+
+## Development
+
+```bash
+git clone https://github.com/AfazTech/MikroLink.git
+cd MikroLink
+composer install
+php -l src/MikroLink.php
+php tests/protocol.php
+```
+
+The protocol test uses local socket pairs and a logger stub; it does not require a live router. The backup example requires explicit credentials and creates a backup on a real router.
+
+## License
+
+[MIT](LICENSE).

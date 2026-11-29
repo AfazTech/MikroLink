@@ -1,17 +1,24 @@
 <?php
+require __DIR__ . '/../vendor/autoload.php';
 
-// include autoload or MikroLink.php
-include('../src/MikroLink.php');
-
-// use MikroLink class+
 use MikrotikApi\MikroLink;
 
-$api = new MikroLink;
-// default: $api = new MikroLink(int $timeout = 1,  int $attempts = 3,int  $delay = 0,$logFile = 'mikrolink.log',$printLog = false);
-
-$api->connect('192.168.1.1', 'admin', 'password', 8989);
-
-$backupName = 'mikrotikfullbackup';
-$api->exec('/system/backup/save', ['dont-encrypt' => 'yes', 'name' => $backupName]);
-
-$api->disconnect();
+$host = getenv('ROUTEROS_HOST');
+$user = getenv('ROUTEROS_USER');
+$password = getenv('ROUTEROS_PASSWORD');
+if (!$host || !$user || $password === false || $password === '') {
+    throw new RuntimeException('Set ROUTEROS_HOST, ROUTEROS_USER and ROUTEROS_PASSWORD.');
+}
+$api = new MikroLink(10);
+try {
+    if (!$api->connect($host, $user, $password, 8729, true)) {
+        throw new RuntimeException('Connection failed.');
+    }
+    $result = $api->exec('/system/backup/save', ['name' => 'mikrolink-backup']);
+    if (is_array($result) && (isset($result['!trap']) || isset($result['!fatal']))) {
+        throw new RuntimeException('Backup failed.');
+    }
+    print_r($result);
+} finally {
+    $api->disconnect();
+}
