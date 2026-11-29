@@ -3,6 +3,7 @@
 [![PHP Version](https://img.shields.io/badge/php-%3E%3D8.0-blue.svg)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Version](https://img.shields.io/github/v/tag/AfazTech/MikroLink?label=version&color=orange)](https://github.com/AfazTech/MikroLink/tags)
+[![Unit Tests](https://github.com/AfazTech/MikroLink/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AfazTech/MikroLink/actions/workflows/ci.yml)
 
 **MikroLink** is a lightweight PHP client for managing MikroTik routers through the native RouterOS API.
 
