@@ -1,7 +1,7 @@
 name: CI
 on: [push, pull_request]
 jobs:
-  protocol:
+  unit:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -13,4 +13,5 @@ jobs:
           php-version: ${{ matrix.php }}
       - run: composer validate
       - run: php -l src/MikroLink.php
-      - run: php tests/protocol.php
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer test

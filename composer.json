@@ -28,5 +28,11 @@
         "php-64bit": ">=8.0",
         "imafaz/easylog": "^1"
     },
-    "minimum-stability": "stable"
+    "minimum-stability": "stable",
+    "require-dev": {
+        "phpunit/phpunit": "^9.6 || ^10.5 || ^11.5 || ^12.0"
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
 }

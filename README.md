@@ -63,7 +63,12 @@ See [DOCUMENT.md](DOCUMENT.md) for configuration, API methods, queries, response
 
 ## Contributing
 
-Open an issue or submit a focused pull request with relevant tests.
+Open an issue or submit a focused pull request with relevant tests. Run the unit suite locally:
+
+```bash
+composer install
+composer test
+```
 
 ## License
 

@@ -194,17 +194,15 @@ class MikroLink
                         } else {
                             // Login method pre-v6.43
                             $MATCHES = array();
-                            if (preg_match_all('/[^=]+/i', $RESPONSE[1], $MATCHES)) {
-                                if ($MATCHES[0][0] == 'ret' && strlen($MATCHES[0][1]) == 32) {
+                            if (preg_match('/^=ret=([0-9a-fA-F]{32})$/D', $RESPONSE[1], $MATCHES)) {
                                     $this->write('/login', false);
                                     $this->write('=name=' . $username, false);
-                                    $this->write('=response=00' . md5(chr(0) . $password . pack('H*', $MATCHES[0][1])));
+                                    $this->write('=response=00' . md5(chr(0) . $password . pack('H*', $MATCHES[1])));
                                     $RESPONSE = $this->readLoginResponse();
                                     if (isset($RESPONSE[0]) && $RESPONSE[0] == '!done') {
                                         $this->connected = true;
                                         break;
                                     }
-                                }
                             }
                         }
                     }
@@ -459,7 +457,7 @@ class MikroLink
 
                         $PARSED[] = [];
 
-                        $CURRENT = &$PARSED[count($PARSED) - 1];
+                        $CURRENT = &$PARSED[array_key_last($PARSED)];
                     } else {
 
                         if (!isset($PARSED[$x])) {

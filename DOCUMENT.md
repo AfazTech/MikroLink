@@ -94,10 +94,10 @@ git clone https://github.com/AfazTech/MikroLink.git
 cd MikroLink
 composer install
 php -l src/MikroLink.php
-php tests/protocol.php
+composer test
 ```
 
-The protocol test uses local socket pairs and a logger stub; it does not require a live router. The backup example requires explicit credentials and creates a backup on a real router.
+The PHPUnit unit suite uses an in-memory transport and logger stub. It covers framing, response parsing, login, retries, TLS configuration, validation, and error paths without opening a network connection. It does not verify live RouterOS or TLS handshakes.
 
 ## License
 
