@@ -40,7 +40,9 @@ final class MikroLinkTest extends TestCase
     public function testAllDecodingBoundaries(): void
     {
         $method = new \ReflectionMethod(MikroLink::class, 'readWordLength');
-        $method->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) {
+            $method->setAccessible(true);
+        }
         foreach ([0=>'00', 127=>'7f', 128=>'8080', 16383=>'bfff', 16384=>'c04000', 2097151=>'dfffff', 2097152=>'e0200000', 268435455=>'efffffff', 268435456=>'f010000000', 4294967295=>'f0ffffffff'] as $length => $hex) {
             $api = $this->connected(hex2bin($hex));
             self::assertSame($length, $method->invoke($api));
