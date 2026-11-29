@@ -26,10 +26,10 @@
 ## Installation
 
 ```bash
-composer require imafaz/mikrolink
+composer require afaztech/mikrolink
 ```
 
-The Composer package name and namespace are retained for compatibility. Features described here reflect the main branch.
+The Composer package is now published as `afaztech/mikrolink`; the PHP namespace remains unchanged. Features described here reflect the main branch.
 
 ## Quick Start
 

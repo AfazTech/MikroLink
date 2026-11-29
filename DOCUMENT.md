@@ -2,7 +2,7 @@
 
 ## Installation
 
-Install with Composer using `composer require imafaz/mikrolink`. Load `vendor/autoload.php` and import `MikrotikApi\MikroLink`. PHP 8.0 or newer on a 64-bit platform is required. The library is synchronous and uses PSR-3 for optional logging.
+Install with Composer using `composer require afaztech/mikrolink`. Load `vendor/autoload.php` and import `MikrotikApi\MikroLink`. PHP 8.0 or newer on a 64-bit platform is required. The library is synchronous and uses PSR-3 for optional logging.
 
 ## Configuration
 

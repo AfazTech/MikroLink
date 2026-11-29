@@ -1,5 +1,5 @@
 {
-    "name": "imafaz/mikrolink",
+    "name": "afaztech/mikrolink",
     "description": "Lightweight PHP client for the MikroTik RouterOS API",
     "type": "library",
     "license": "MIT",
