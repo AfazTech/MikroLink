@@ -1,0 +1,21 @@
+name: Publish renamed package v2.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v2-0-1.yml']
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 10eb8f45de003ff5cdb8ee0e86d1a144d6ca8b01
+          fetch-depth: 0
+      - name: Push verified version tag
+        run: |
+          set -euo pipefail
+          git tag v2.0.1 10eb8f45de003ff5cdb8ee0e86d1a144d6ca8b01
+          git push origin refs/tags/v2.0.1
